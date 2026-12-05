@@ -320,7 +320,7 @@ const TarotCards = ({
                     isResponding || actionDisabled
                   }
                   onClick={() =>
-                    handleAction('A')
+                    handleAction('今日穿搭')
                   }
                 >
 
@@ -345,7 +345,7 @@ const TarotCards = ({
                     isResponding || actionDisabled
                   }
                   onClick={() =>
-                    handleAction('B')
+                    handleAction('今日活动')
                   }
                 >
 
