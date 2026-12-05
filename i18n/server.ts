@@ -1,3 +1,4 @@
+
 import 'server-only'
 
 import { cookies, headers } from 'next/headers'
@@ -6,25 +7,72 @@ import { match } from '@formatjs/intl-localematcher'
 import type { Locale } from '.'
 import { i18n } from '.'
 
-export const getLocaleOnServer = async (): Promise<Locale> => {
-  // @ts-expect-error locales are readonly
-  const locales: string[] = i18n.locales
+// Filter and normalize language tags
+const normalizeLanguages = (languages: string[]): string[] => {
+  const validLanguages: string[] = []
 
-  let languages: string[] | undefined
-  // get locale from cookie
-  const localeCookie = (await cookies()).get('locale')
-  languages = localeCookie?.value ? [localeCookie.value] : []
+  for (const language of languages) {
+    const value = language.trim()
 
-  if (!languages.length) {
-    // Negotiator expects plain object so we need to transform headers
-    const negotiatorHeaders: Record<string, string> = {}
-    const headersList = await headers()
-    headersList.forEach((value, key) => (negotiatorHeaders[key] = value))
-    // Use negotiator and intl-localematcher to get best locale
-    languages = new Negotiator({ headers: negotiatorHeaders }).languages()
+    if (!value || value === '*') {
+      continue
+    }
+
+    try {
+      const canonical = Intl.getCanonicalLocales(value)
+      validLanguages.push(...canonical)
+    }
+    catch {
+      // Ignore invalid language tags
+      continue
+    }
   }
 
-  // match locale
-  const matchedLocale = match(languages, locales, i18n.defaultLocale) as Locale
-  return matchedLocale
+  return [...new Set(validLanguages)]
+}
+
+export const getLocaleOnServer = async (): Promise<Locale> => {
+  const locales = [...i18n.locales]
+  const defaultLocale = i18n.defaultLocale as Locale
+
+  try {
+    // 1. Read language preference from cookie
+    const localeCookie = (await cookies()).get('locale')
+
+    let languages = normalizeLanguages(
+      localeCookie?.value ? [localeCookie.value] : [],
+    )
+
+    // 2. Read browser language preferences
+    if (!languages.length) {
+      const negotiatorHeaders: Record<string, string> = {}
+      const headersList = await headers()
+
+      headersList.forEach((value, key) => {
+        negotiatorHeaders[key] = value
+      })
+
+      languages = normalizeLanguages(
+        new Negotiator({
+          headers: negotiatorHeaders,
+        }).languages(),
+      )
+    }
+
+    // 3. Fall back to default language
+    if (!languages.length) {
+      return defaultLocale
+    }
+
+    // 4. Match supported languages
+    return match(
+      languages,
+      locales,
+      defaultLocale,
+    ) as Locale
+  }
+  catch {
+    // Prevent language detection from crashing the page
+    return defaultLocale
+  }
 }
