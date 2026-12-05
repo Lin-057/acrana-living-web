@@ -9,7 +9,7 @@ import Toast from '@/app/components/base/toast'
 import Sidebar from '@/app/components/sidebar'
 import ConfigSence from '@/app/components/config-scence'
 import Header from '@/app/components/header'
-import { fetchAppParams, fetchChatList, fetchConversations, generationConversationName, sendChatMessage, updateFeedback, deleteConversation } from '@/service'
+import { fetchAppParams, fetchChatList, fetchConversations, generationConversationName, sendChatMessage, updateFeedback, deleteConversation, renameConversation } from '@/service'
 import type { ChatItem, ConversationItem, Feedbacktype, PromptConfig, VisionFile, VisionSettings } from '@/types/app'
 import type { FileUpload } from '@/app/components/base/file-uploader-in-attachment/types'
 import { Resolution, TransferMethod, WorkflowRunningStatus } from '@/types/app'
@@ -712,6 +712,39 @@ const handleConversationDelete = async (id: string) => {
     setIsDeleting(false)
   }
 }
+  const handleRenameConversation = async (id: string, name: string): Promise<void> => {
+    const newName = name.trim()
+    if (!id || id === '-1' || !newName || newName.length > 50) {
+      throw new Error('无效的对话名称')
+    }
+    if (isResponding || deletingRef.current) {
+      throw new Error('请等待当前操作完成')
+    }
+    deletingRef.current = true
+    setIsDeleting(true)
+    try {
+      const result = await renameConversation(id, newName) as { name?: string } | undefined
+      if (!result || result.name !== newName) {
+        throw new Error('未确认重命名结果')
+      }
+      setConversationList(conversationList.map(item =>
+        item.id === id ? { ...item, name: newName } : item,
+      ))
+      if (getCurrConversationId() === id) {
+        setExistConversationInfo({
+          name: newName,
+          introduction: conversationIntroduction,
+          suggested_questions: suggestedQuestions,
+        })
+      }
+      Toast.notify({ type: 'success', message: '对话名称已更新。' })
+    }
+    finally {
+      deletingRef.current = false
+      setIsDeleting(false)
+    }
+  }
+
   const renderSidebar = () => {
   if (!APP_ID || !APP_INFO || !promptConfig) {
     return null
@@ -724,6 +757,7 @@ const handleConversationDelete = async (id: string) => {
       currentId={currConversationId}
       copyRight={APP_INFO.copyright || APP_INFO.title}
       onDeleteConversation={handleConversationDelete}
+      onRenameConversation={handleRenameConversation}
       isDeleting={isDeleting || isResponding}
     />
   )
