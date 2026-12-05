@@ -9,7 +9,7 @@ import Toast from '@/app/components/base/toast'
 import Sidebar from '@/app/components/sidebar'
 import ConfigSence from '@/app/components/config-scence'
 import Header from '@/app/components/header'
-import { fetchAppParams, fetchChatList, fetchConversations, generationConversationName, sendChatMessage, updateFeedback } from '@/service'
+import { fetchAppParams, fetchChatList, fetchConversations, generationConversationName, sendChatMessage, updateFeedback, deleteConversation } from '@/service'
 import type { ChatItem, ConversationItem, Feedbacktype, PromptConfig, VisionFile, VisionSettings } from '@/types/app'
 import type { FileUpload } from '@/app/components/base/file-uploader-in-attachment/types'
 import { Resolution, TransferMethod, WorkflowRunningStatus } from '@/types/app'
@@ -156,17 +156,21 @@ const Main: FC<IMainProps> = () => {
   useEffect(handleConversationSwitch, [currConversationId, inited])
 
   const handleConversationIdChange = (id: string) => {
-    if (id === '-1') {
-      createNewChat()
-      setConversationIdChangeBecauseOfNew(true)
-    }
-    else {
-      setConversationIdChangeBecauseOfNew(false)
-    }
-    // trigger handleConversationSwitch
-    setCurrConversationId(id, APP_ID)
-    hideSidebar()
+  if (deletingRef.current) {
+    return
   }
+
+  if (id === '-1') {
+    createNewChat()
+    setConversationIdChangeBecauseOfNew(true)
+  }
+  else {
+    setConversationIdChangeBecauseOfNew(false)
+  }
+  // trigger handleConversationSwitch
+  setCurrConversationId(id, APP_ID)
+  hideSidebar()
+}
 
   /*
   * chat info. chat is under conversation.
@@ -358,7 +362,7 @@ const Main: FC<IMainProps> = () => {
   }
 
   const handleSend = async (message: string, files?: VisionFile[]) => {
-    if (isResponding) {
+    if (isResponding || deletingRef.current) {
       notify({ type: 'info', message: t('app.errorMessage.waitForResponse') })
       return
     }
@@ -636,18 +640,94 @@ const Main: FC<IMainProps> = () => {
     setChatList(newChatList)
     notify({ type: 'success', message: t('common.api.success') })
   }
+const [isDeleting, setIsDeleting] = useState(false)
+const deletingRef = useRef(false)
 
-  const renderSidebar = () => {
-    if (!APP_ID || !APP_INFO || !promptConfig) { return null }
-    return (
-      <Sidebar
-        list={conversationList}
-        onCurrentIdChange={handleConversationIdChange}
-        currentId={currConversationId}
-        copyRight={APP_INFO.copyright || APP_INFO.title}
-      />
-    )
+const handleConversationDelete = async (id: string) => {
+  if (!id || id === '-1') {
+    return
   }
+
+  if (isResponding || deletingRef.current) {
+    Toast.notify({
+      type: 'info',
+      message: '请等待当前操作完成。',
+    })
+    return
+  }
+
+  deletingRef.current = true
+  setIsDeleting(true)
+
+  try {
+    await deleteConversation(id)
+
+    const remainingConversations =
+      conversationList.filter(
+        item => item.id !== id,
+      )
+
+    if (getCurrConversationId() === id) {
+      const newConversation = {
+        id: '-1',
+        name: t('app.chat.newChatDefaultName'),
+        inputs: newConversationInputs,
+        introduction: conversationIntroduction,
+        suggested_questions: suggestedQuestions,
+      }
+
+      setConversationList([
+        newConversation,
+        ...remainingConversations.filter(
+          item => item.id !== '-1',
+        ),
+      ])
+
+      resetNewConversationInputs()
+      setConversationIdChangeBecauseOfNew(true)
+      setChatNotStarted()
+      setChatList([])
+      setCurrConversationId('-1', APP_ID)
+      hideSidebar()
+    }
+    else {
+      setConversationList(
+        remainingConversations,
+      )
+    }
+
+    Toast.notify({
+      type: 'success',
+      message: '对话已删除。',
+    })
+  }
+  catch {
+    Toast.notify({
+      type: 'error',
+      message: '删除对话失败，请稍后重试。',
+    })
+  }
+  finally {
+    deletingRef.current = false
+    setIsDeleting(false)
+  }
+}
+  const renderSidebar = () => {
+  if (!APP_ID || !APP_INFO || !promptConfig) {
+    return null
+  }
+
+  return (
+    <Sidebar
+      list={conversationList}
+      onCurrentIdChange={handleConversationIdChange}
+      currentId={currConversationId}
+      copyRight={APP_INFO.copyright || APP_INFO.title}
+      onDeleteConversation={handleConversationDelete}
+      isDeleting={isDeleting || isResponding}
+    />
+  )
+}
 
   if (appUnavailable) { return <AppUnavailable isUnknownReason={isUnknownReason} errMessage={!hasSetAppConfig ? 'Please configure NEXT_PUBLIC_APP_ID in Vercel' : ''} /> }
 
