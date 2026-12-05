@@ -240,6 +240,29 @@ button:focus-visible {
   .acrana-tarot-card {
     transition: none;
   }
+/* Acrana Living Brand Typography */
+
+.acrana-theme h1,
+.acrana-theme h2,
+.acrana-brand-title {
+  font-family:
+    Georgia,
+    "Times New Roman",
+    "Songti SC",
+    "SimSun",
+    serif;
+
+  letter-spacing: 0.025em;
+  color: var(--acrana-text);
+}
+
+.acrana-theme h1 {
+  font-weight: 600;
+}
+
+.acrana-theme h2 {
+  font-weight: 500;
+}
 
   .acrana-tarot-card:hover {
     transform: none;
