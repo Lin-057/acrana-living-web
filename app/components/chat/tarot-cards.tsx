@@ -1,7 +1,6 @@
-
 'use client'
 
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import s from './tarot-cards.module.css'
 
 interface TarotResult {
@@ -28,9 +27,38 @@ const TarotCards = ({
   disabled = false,
 }: TarotCardsProps) => {
   const [selected, setSelected] = useState<number | null>(null)
+  const [failed, setFailed] = useState(false)
+
   const selectionLock = useRef(false)
+  const responseStarted = useRef(false)
 
   const labels = ['Ⅰ', 'Ⅱ', 'Ⅲ']
+
+  useEffect(() => {
+    if (result) {
+      selectionLock.current = true
+      setFailed(false)
+      return
+    }
+
+    if (isResponding) {
+      if (selectionLock.current) {
+        responseStarted.current = true
+      }
+      return
+    }
+
+    if (
+      responseStarted.current &&
+      selectionLock.current &&
+      !result
+    ) {
+      selectionLock.current = false
+      responseStarted.current = false
+      setSelected(null)
+      setFailed(true)
+    }
+  }, [isResponding, result])
 
   const handleSelect = (index: number) => {
     if (
@@ -43,15 +71,28 @@ const TarotCards = ({
     }
 
     selectionLock.current = true
+    responseStarted.current = false
+
+    setFailed(false)
     setSelected(index)
 
-    onSelect(String(index + 1))
+    try {
+      onSelect(String(index + 1))
+    }
+    catch {
+      selectionLock.current = false
+      setSelected(null)
+      setFailed(true)
+    }
   }
 
   const handleAction = (action: string) => {
     if (isResponding || disabled) return
     onAction?.(action)
   }
+
+  const displayedSelection =
+    selected ?? (result ? 1 : null)
 
   return (
     <section className={s.container}>
@@ -65,23 +106,36 @@ const TarotCards = ({
       </h2>
 
       <p className={s.subtitle}>
-        放慢呼吸，感受此刻的自己。
-        <br />
-        凭直觉，选择一张属于你的卡牌。
+        {result ? (
+          <>
+            属于你的今日灵感已经揭晓。
+            <br />
+            让这份灵感陪伴今天的生活。
+          </>
+        ) : (
+          <>
+            放慢呼吸，感受此刻的自己。
+            <br />
+            凭直觉，选择一张属于你的卡牌。
+          </>
+        )}
       </p>
 
       <div className={s.cardRow}>
 
         {[0, 1, 2].map((index) => {
-          const isSelected = selected === index
+          const isSelected =
+            displayedSelection === index
+
           const isDimmed =
-            selected !== null && !isSelected
+            displayedSelection !== null &&
+            !isSelected
 
           const isFlipped =
             isSelected && Boolean(result)
 
           const isLoading =
-            isSelected && isResponding && !result
+            isSelected && !result
 
           const cardClass = [
             s.card,
@@ -117,6 +171,7 @@ const TarotCards = ({
                 </div>
 
                 <div className={s.cardFront}>
+
                   <span className={s.cardSymbol}>
                     ✧
                   </span>
@@ -128,6 +183,7 @@ const TarotCards = ({
                   <span className={s.cardOrientation}>
                     {result?.orientation || '正位'}
                   </span>
+
                 </div>
 
               </div>
@@ -146,14 +202,25 @@ const TarotCards = ({
         className={s.status}
         aria-live="polite"
       >
-        {selected === null
-          ? '轻触任意一张卡牌，开启今日灵感。'
-          : result
-            ? '属于你的今日塔罗已经揭晓。'
-            : isResponding
+        {result
+          ? '属于你的今日塔罗已经揭晓。'
+          : failed
+            ? '暂未确认抽牌结果，请先查询今日塔罗。'
+            : selected !== null
               ? '正在揭晓你的今日塔罗……'
-              : '等待抽牌结果确认……'}
+              : '轻触任意一张卡牌，开启今日灵感。'}
       </div>
+
+      {failed && !result && onAction && (
+        <button
+          type="button"
+          className={s.actionButton}
+          disabled={isResponding || disabled}
+          onClick={() => handleAction('查询今日塔罗')}
+        >
+          查询今日塔罗
+        </button>
+      )}
 
       {result && (
         <div className={s.result}>
@@ -202,9 +269,11 @@ const TarotCards = ({
                   <span className={s.actionIcon}>
                     👗
                   </span>
+
                   <span className={s.actionTitle}>
                     今日穿搭
                   </span>
+
                   <span className={s.actionSubtitle}>
                     Daily Outfit
                   </span>
@@ -219,9 +288,11 @@ const TarotCards = ({
                   <span className={s.actionIcon}>
                     🌿
                   </span>
+
                   <span className={s.actionTitle}>
                     今日活动
                   </span>
+
                   <span className={s.actionSubtitle}>
                     Daily Activity
                   </span>
