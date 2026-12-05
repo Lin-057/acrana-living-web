@@ -1,0 +1,376 @@
+
+/* Acrana Living — Tarot Card Experience */
+
+.container {
+  width: 100%;
+  padding: 24px 16px;
+  margin: 16px 0;
+  background: linear-gradient(
+    145deg,
+    #F8FAF4 0%,
+    #E8EFE2 100%
+  );
+  border: 1px solid #CBD9C3;
+  border-radius: 20px;
+  box-shadow: 0 6px 24px rgba(64, 91, 67, 0.08);
+  text-align: center;
+}
+
+.title {
+  margin-bottom: 8px;
+  font-family: Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: #405B43;
+}
+
+.subtitle {
+  margin-bottom: 24px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #728268;
+}
+
+.decorativeStar {
+  margin-bottom: 12px;
+  font-size: 26px;
+  color: #C4AD7C;
+}
+
+/* Three-card layout */
+
+.cardRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 0;
+}
+
+.card {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 150px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  perspective: 1200px;
+  transition:
+    transform 0.35s ease,
+    opacity 0.5s ease;
+}
+
+.card:hover:not(:disabled) {
+  transform: translateY(-10px);
+}
+
+.card:focus-visible {
+  outline: 2px solid #77936D;
+  outline-offset: 5px;
+  border-radius: 12px;
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+/* 3D flip structure */
+
+.cardInner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 5;
+  border-radius: 12px;
+  transform-style: preserve-3d;
+  transition: transform 0.85s cubic-bezier(
+    0.4, 0, 0.2, 1
+  );
+}
+
+.flipped .cardInner {
+  transform: rotateY(180deg);
+}
+
+.cardBack,
+.cardFront {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1.5px solid #C4AD7C;
+  box-shadow: 0 6px 16px rgba(64, 91, 67, 0.16);
+}
+
+.cardBack {
+  background: #A8B999;
+}
+
+.cardBack img,
+.cardFront img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card:hover:not(:disabled) .cardBack {
+  box-shadow:
+    0 12px 24px rgba(64, 91, 67, 0.22),
+    0 0 18px rgba(196, 173, 124, 0.35);
+}
+
+/* Revealed card */
+
+.cardFront {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  background: linear-gradient(
+    160deg,
+    #FAF8F0,
+    #DCE7D5
+  );
+  transform: rotateY(180deg);
+}
+
+.cardSymbol {
+  font-size: 36px;
+  color: #C4AD7C;
+}
+
+.cardName {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #405B43;
+}
+
+.cardOrientation {
+  font-size: 12px;
+  color: #77936D;
+}
+
+.cardLabel {
+  display: block;
+  margin-top: 12px;
+  font-family: Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #728268;
+}
+
+/* Selection states */
+
+.selected {
+  transform: translateY(-6px);
+}
+
+.dimmed {
+  opacity: 0.25;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+
+.loading .cardInner {
+  animation: gentleGlow 1.8s ease-in-out infinite;
+}
+
+@keyframes gentleGlow {
+  0%, 100% {
+    filter: brightness(1);
+  }
+
+  50% {
+    filter: brightness(1.12);
+  }
+}
+
+.status {
+  margin-top: 18px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #728268;
+}
+
+/* Revealed result */
+
+.result {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #D8DCCB;
+  border-radius: 16px;
+  background: #FAF8F0;
+  animation: fadeIn 0.6s ease both;
+}
+
+.resultTitle {
+  font-family: Georgia, serif;
+  font-size: 22px;
+  color: #405B43;
+}
+
+.resultTheme {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #526F4C;
+}
+
+.resultText {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #60765B;
+}
+
+.divider {
+  width: 64px;
+  height: 1px;
+  margin: 20px auto;
+  background: #C4AD7C;
+}
+
+/* Lifestyle recommendation buttons */
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.actionButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 8px;
+  border: 1px solid #C5D5BB;
+  border-radius: 14px;
+  background: #DCE9D5;
+  color: #405B43;
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.actionButton:hover:not(:disabled) {
+  background: #C9DCBF;
+  transform: translateY(-3px);
+  box-shadow: 0 5px 12px rgba(64, 91, 67, 0.12);
+}
+
+.actionButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.actionIcon {
+  font-size: 24px;
+}
+
+.actionTitle {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.actionSubtitle {
+  font-size: 11px;
+  color: #728268;
+}
+
+.footer {
+  margin-top: 24px;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  font-style: italic;
+  color: #84917A;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile responsive layout */
+
+@media (max-width: 480px) {
+  .container {
+    padding: 20px 10px;
+  }
+
+  .cardRow {
+    gap: 10px;
+  }
+
+  .card {
+    max-width: 110px;
+  }
+
+  .title {
+    font-size: 18px;
+  }
+
+  .cardInner,
+  .cardBack,
+  .cardFront {
+    border-radius: 8px;
+  }
+
+  .cardName {
+    font-size: 14px;
+  }
+
+  .cardSymbol {
+    font-size: 26px;
+  }
+
+  .result {
+    padding: 14px;
+  }
+
+  .actions {
+    gap: 8px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .cardInner,
+  .actionButton {
+    transition: none;
+  }
+
+  .loading .cardInner,
+  .result {
+    animation: none;
+  }
+
+  .card:hover:not(:disabled),
+  .actionButton:hover:not(:disabled) {
+    transform: none;
+  }
+}
