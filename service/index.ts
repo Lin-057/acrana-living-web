@@ -60,3 +60,23 @@ export const updateFeedback = async ({ url, body }: { url: string, body: Feedbac
 export const generationConversationName = async (id: string) => {
   return post(`conversations/${id}/name`, { body: { auto_generate: true } })
 }
+
+// Delete conversation
+export const deleteConversation = async (id: string): Promise<void> => {
+  if (!id || id === '-1') {
+    throw new Error('无效的对话ID')
+  }
+
+  const response = await fetch(
+    `/api/conversations?conversation_id=${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error('删除对话失败，请稍后重试。')
+  }
+}
