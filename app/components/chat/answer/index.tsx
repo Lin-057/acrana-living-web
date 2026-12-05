@@ -181,7 +181,7 @@ const Answer: FC<IAnswerProps> = ({
       <div className="flex items-start">
         <div className="relative w-10 h-10 shrink-0">
           <img
-            src="/brand-logo.webp"
+            src="/brand-logo.png"
             alt="Acrana Living"
             className="w-10 h-10 rounded-full object-cover border border-[#C9B478]"
           />
