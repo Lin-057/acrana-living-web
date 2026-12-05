@@ -708,7 +708,7 @@ const Chat: FC<IChatProps> = ({
                         isHideSendInput
                       }
                       onClick={() =>
-                        handleTarotAction('A')
+                        handleTarotAction('今日穿搭')
                       }
                       className="rounded-xl border border-[#C5D5BB] bg-[#DCE9D5] px-3 py-4 text-[#405B43] transition-colors hover:bg-[#C9DCBF] disabled:opacity-50"
                     >
@@ -732,7 +732,7 @@ const Chat: FC<IChatProps> = ({
                         isHideSendInput
                       }
                       onClick={() =>
-                        handleTarotAction('B')
+                        handleTarotAction('今日活动')
                       }
                       className="rounded-xl border border-[#C5D5BB] bg-[#DCE9D5] px-3 py-4 text-[#405B43] transition-colors hover:bg-[#C9DCBF] disabled:opacity-50"
                     >
