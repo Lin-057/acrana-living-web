@@ -1,24 +1,49 @@
+
+/* Acrana Living — Welcome Component */
+
 .boxShodow {
-  box-shadow: 0px 12px 16px -4px rgba(16, 24, 40, 0.08), 0px 4px 6px -2px rgba(16, 24, 40, 0.03);
+  box-shadow:
+    0px 12px 24px -4px rgba(64, 91, 67, 0.10),
+    0px 4px 8px -2px rgba(64, 91, 67, 0.05);
 }
 
 .bgGrayColor {
-  background-color: #F9FAFB;
+  background-color: #F8FAF4;
 }
 
 .headerBg {
   height: 3.5rem;
   padding-left: 1.5rem;
   padding-right: 1.5rem;
+  background-color: #E8EFE2;
+  border-bottom: 1px solid rgba(196, 164, 108, 0.25);
 }
 
 .formLabel {
   width: 120px;
   margin-right: 8px;
+  color: #405B43;
 }
 
 .customBtn {
-  width: 136px;
+  width: 180px;
+  max-width: 100%;
+  min-height: 40px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(64, 91, 67, 0.12);
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.customBtn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(64, 91, 67, 0.18);
+}
+
+.customBtn:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .logo {
@@ -26,4 +51,14 @@
   height: 20px;
   background: url(./icons/logo.png) center center no-repeat;
   background-size: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customBtn {
+    transition: none;
+  }
+
+  .customBtn:hover:not(:disabled) {
+    transform: none;
+  }
 }
