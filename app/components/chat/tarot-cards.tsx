@@ -1,3 +1,4 @@
+
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
@@ -12,19 +13,25 @@ interface TarotResult {
 }
 
 interface TarotCardsProps {
-  onSelect: (choice: string) => void
-  onAction?: (action: string) => void
+  onSelect: (choice: string) => boolean
+  onAction?: (action: string) => boolean
   result?: TarotResult | null
+  selectedChoice?: string
   isResponding?: boolean
   disabled?: boolean
+  actionDisabled?: boolean
+  selectionFailed?: boolean
 }
 
 const TarotCards = ({
   onSelect,
   onAction,
   result = null,
+  selectedChoice,
   isResponding = false,
   disabled = false,
+  actionDisabled = false,
+  selectionFailed = false,
 }: TarotCardsProps) => {
   const [selected, setSelected] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
@@ -34,6 +41,19 @@ const TarotCards = ({
 
   const labels = ['Ⅰ', 'Ⅱ', 'Ⅲ']
 
+  // Restore the actual historical selection
+  const historicalSelection =
+    selectedChoice &&
+    ['1', '2', '3'].includes(selectedChoice)
+      ? Number(selectedChoice) - 1
+      : null
+
+  const displayedSelection =
+    historicalSelection ?? selected
+
+  const hasFailed =
+    failed || selectionFailed
+
   useEffect(() => {
     if (result) {
       selectionLock.current = true
@@ -42,15 +62,21 @@ const TarotCards = ({
     }
 
     if (isResponding) {
-      if (selectionLock.current) {
-        responseStarted.current = true
-      }
+      responseStarted.current = true
+      return
+    }
+
+    if (selectionFailed) {
+      selectionLock.current = false
+      responseStarted.current = false
+      setSelected(null)
+      setFailed(true)
       return
     }
 
     if (
       responseStarted.current &&
-      selectionLock.current &&
+      !isResponding &&
       !result
     ) {
       selectionLock.current = false
@@ -58,8 +84,13 @@ const TarotCards = ({
       setSelected(null)
       setFailed(true)
     }
-  }, [isResponding, result])
+  }, [
+    isResponding,
+    result,
+    selectionFailed,
+  ])
 
+  // Send the selected card number to Dify
   const handleSelect = (index: number) => {
     if (
       selectionLock.current ||
@@ -72,12 +103,20 @@ const TarotCards = ({
 
     selectionLock.current = true
     responseStarted.current = false
-
     setFailed(false)
-    setSelected(index)
 
     try {
-      onSelect(String(index + 1))
+      const accepted =
+        onSelect(String(index + 1))
+
+      if (!accepted) {
+        selectionLock.current = false
+        setSelected(null)
+        setFailed(true)
+        return
+      }
+
+      setSelected(index)
     }
     catch {
       selectionLock.current = false
@@ -86,13 +125,18 @@ const TarotCards = ({
     }
   }
 
+  // Lifestyle actions are independent of card locking
   const handleAction = (action: string) => {
-    if (isResponding || disabled) return
-    onAction?.(action)
-  }
+    if (
+      isResponding ||
+      actionDisabled ||
+      !onAction
+    ) {
+      return
+    }
 
-  const displayedSelection =
-    selected ?? (result ? 1 : null)
+    onAction(action)
+  }
 
   return (
     <section className={s.container}>
@@ -135,7 +179,9 @@ const TarotCards = ({
             isSelected && Boolean(result)
 
           const isLoading =
-            isSelected && !result
+            isSelected &&
+            isResponding &&
+            !result
 
           const cardClass = [
             s.card,
@@ -160,6 +206,7 @@ const TarotCards = ({
               aria-label={`选择第 ${index + 1} 张塔罗牌`}
               aria-pressed={isSelected}
             >
+
               <div className={s.cardInner}>
 
                 <div className={s.cardBack}>
@@ -204,19 +251,25 @@ const TarotCards = ({
       >
         {result
           ? '属于你的今日塔罗已经揭晓。'
-          : failed
+          : hasFailed
             ? '暂未确认抽牌结果，请先查询今日塔罗。'
-            : selected !== null
+            : isResponding || selected !== null
               ? '正在揭晓你的今日塔罗……'
-              : '轻触任意一张卡牌，开启今日灵感。'}
+              : disabled
+                ? '这次选牌已结束或不再处于当前会话步骤。'
+                : '轻触任意一张卡牌，开启今日灵感。'}
       </div>
 
-      {failed && !result && onAction && (
+      {hasFailed && !result && onAction && (
         <button
           type="button"
           className={s.actionButton}
-          disabled={isResponding || disabled}
-          onClick={() => handleAction('查询今日塔罗')}
+          disabled={
+            isResponding || actionDisabled
+          }
+          onClick={() =>
+            handleAction('查询今日塔罗')
+          }
         >
           查询今日塔罗
         </button>
@@ -263,9 +316,14 @@ const TarotCards = ({
                 <button
                   type="button"
                   className={s.actionButton}
-                  disabled={isResponding || disabled}
-                  onClick={() => handleAction('A')}
+                  disabled={
+                    isResponding || actionDisabled
+                  }
+                  onClick={() =>
+                    handleAction('A')
+                  }
                 >
+
                   <span className={s.actionIcon}>
                     👗
                   </span>
@@ -277,14 +335,20 @@ const TarotCards = ({
                   <span className={s.actionSubtitle}>
                     Daily Outfit
                   </span>
+
                 </button>
 
                 <button
                   type="button"
                   className={s.actionButton}
-                  disabled={isResponding || disabled}
-                  onClick={() => handleAction('B')}
+                  disabled={
+                    isResponding || actionDisabled
+                  }
+                  onClick={() =>
+                    handleAction('B')
+                  }
                 >
+
                   <span className={s.actionIcon}>
                     🌿
                   </span>
@@ -296,6 +360,7 @@ const TarotCards = ({
                   <span className={s.actionSubtitle}>
                     Daily Activity
                   </span>
+
                 </button>
 
               </div>
@@ -303,6 +368,12 @@ const TarotCards = ({
           )}
 
         </div>
+      )}
+
+      {result && (
+        <p className={s.status}>
+          塔罗仅供生活灵感与自我反思。
+        </p>
       )}
 
       <div className={s.footer}>
