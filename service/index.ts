@@ -80,3 +80,25 @@ export const deleteConversation = async (id: string): Promise<void> => {
     throw new Error('删除对话失败，请稍后重试。')
   }
 }
+// Rename conversation
+export const renameConversation = async (
+  id: string,
+  name: string,
+) => {
+  const newName = name.trim()
+
+  if (!id || id === '-1') {
+    throw new Error('无效的对话ID')
+  }
+
+  if (!newName) {
+    throw new Error('对话名称不能为空')
+  }
+
+  return post(`conversations/${id}/name`, {
+    body: {
+      name: newName,
+      auto_generate: false,
+    },
+  })
+}
