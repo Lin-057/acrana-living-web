@@ -179,7 +179,12 @@ const Answer: FC<IAnswerProps> = ({
   return (
     <div key={id}>
       <div className="flex items-start">
-        <div className={`${s.answerIcon} w-10 h-10 shrink-0`}>
+        <div className="relative w-10 h-10 shrink-0">
+          <img
+            src="/brand-logo.webp"
+            alt="Acrana Living"
+            className="w-10 h-10 rounded-full object-cover border border-[#C9B478]"
+          />
           {isResponding
             && (
               <div className={s.typeingIcon}>
